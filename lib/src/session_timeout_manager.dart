@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
 import 'session_config.dart';
 
 enum SessionState { startListening, stopListening }
@@ -16,32 +17,33 @@ class SessionTimeoutManager extends StatefulWidget {
   /// in such cases SessionTimeoutManager can be disabled and re-enabled when necessary
   final Stream<SessionState>? _sessionStateStream;
 
-  /// Since updating [Timer] fir all user interactions could be expensive, user activity are recorded
+  /// Since updating [Timer] for all user interactions could be expensive, user activity are recorded
   /// only after [userActivityDebounceDuration] interval, by default its 1 minute
   final Duration userActivityDebounceDuration;
+
   const SessionTimeoutManager(
-      {required sessionConfig,
+      {required SessionConfig sessionConfig,
       required this.child,
-      sessionStateStream,
+      Stream<SessionState>? sessionStateStream,
       this.userActivityDebounceDuration = const Duration(seconds: 1),
       super.key})
       : _sessionConfig = sessionConfig,
         _sessionStateStream = sessionStateStream;
 
   @override
-  _SessionTimeoutManagerState createState() => _SessionTimeoutManagerState();
+  State<StatefulWidget> createState() => _SessionTimeoutManagerState();
 }
 
 class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     with WidgetsBindingObserver {
   Timer? _userInactivityTimer;
-  bool _isListensing = false;
+  bool _isListening = false;
   DateTime? _appLostFocusTimestamp;
 
   bool _userTapActivityRecordEnabled = true;
 
   void _closeAllTimers() {
-    if (_isListensing == false) {
+    if (_isListening == false) {
       return;
     }
 
@@ -49,7 +51,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
       _clearTimeout(_userInactivityTimer!);
     }
     if (mounted) {
-      _isListensing = false;
+      _isListening = false;
       _userTapActivityRecordEnabled = true;
     }
   }
@@ -62,12 +64,12 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     // if there is no stream to handle enabling and disabling of SessionTimeoutManager,
     // we always listen
     if (widget._sessionStateStream == null) {
-      _isListensing = true;
+      _isListening = true;
     }
 
     widget._sessionStateStream?.listen((SessionState sessionState) {
       if (sessionState == SessionState.startListening && mounted) {
-        _isListensing = true;
+        _isListening = true;
 
         recordPointerEvent();
       } else if (sessionState == SessionState.stopListening) {
@@ -86,7 +88,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
 
-    if (_isListensing == true &&
+    if (_isListening == true &&
         (state == AppLifecycleState.inactive ||
             state == AppLifecycleState.paused)) {
       if (widget._sessionConfig.invalidateSessionForAppLostFocus != null &&
@@ -124,7 +126,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
   }
 
   void recordPointerEvent() {
-    if (!_isListensing) {
+    if (!_isListening) {
       return;
     }
 
@@ -154,7 +156,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     }
   }
 
-  Timer _setTimeout(callback, {required Duration duration}) {
+  Timer _setTimeout(VoidCallback callback, {required Duration duration}) {
     return Timer(duration, callback);
   }
 
