@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:local_session_timeout/local_session_timeout.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(MyApp());
@@ -185,7 +185,7 @@ class _ReadingPageState extends State<ReadingPage> {
         child: Padding(
           padding: EdgeInsets.all(16.0),
           child: Text(
-              "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable sesison timeout listeners only for this page"),
+              "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable session timeout listeners only for this page"),
         ),
       ),
     );
@@ -218,11 +218,11 @@ class _WritingPageState extends State<WritingPage> {
     }
     return Scaffold(
       appBar: AppBar(),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: const Padding(
+        padding: EdgeInsets.all(16.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             Text(
                 "If the user is typing into the textbox, you may want to disable the session timeout listeners because typing events aren't captured by session timeout manager and it may conclude that user is inactive"),
             SizedBox(
