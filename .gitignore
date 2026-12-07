@@ -1,7 +1,7 @@
 .dart_tool/
 .flutter-plugins
 .packages
-.flutter-plugins
+*.lock
 .flutter-plugins-dependencies
 .DS_Store
 build/
