@@ -3,12 +3,12 @@ import 'dart:async';
 enum SessionTimeoutState { appFocusTimeout, userInactivityTimeout }
 
 class SessionConfig {
-  /// Immediately invalidates the sesion after [invalidateSessionForUserInactivity] duration of user inactivity
+  /// Immediately invalidates the session after [invalidateSessionForUserInactivity] duration of user inactivity
   ///
   /// If null, never invalidates the session for user inactivity
   final Duration? invalidateSessionForUserInactivity;
 
-  ///  mmediately invalidates the sesion after [invalidateSessionForAppLostFocus] duration of app losing focus
+  /// Immediately invalidates the session after [invalidateSessionForAppLostFocus] duration of app losing focus
   ///
   /// If null, never invalidates the session for app losing focus
   final Duration? invalidateSessionForAppLostFocus;
@@ -35,7 +35,7 @@ class SessionConfig {
 
   /// call dispose method to close the stream
   /// usually SessionConfig.stream should keep running until the app is terminated.
-  /// But if your usecase requires closing the stream, call the dispose method
+  /// But if your use case requires closing the stream, call the dispose method
   void dispose() {
     _controller.close();
   }

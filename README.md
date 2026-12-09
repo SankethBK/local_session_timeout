@@ -32,7 +32,7 @@ sessionConfig.stream.listen((SessionTimeoutState timeoutEvent) {
     if (timeout == SessionTimeoutState.userInactivityTimeout) {
         // handle user  inactive timeout
         _navigator.pushNamed("/auth");
-    } else if (imeout == SessionTimeoutState.appFocusTimeout) {
+    } else if (timeout == SessionTimeoutState.appFocusTimeout) {
         // handle user  app lost focus timeout
         _navigator.pushNamed("/auth");
     }
@@ -43,7 +43,7 @@ sessionConfig.stream.listen((SessionTimeoutState timeoutEvent) {
 
 * __invalidateSessionForAppLostFocus (Duration? duration):__ *appFocusTimeout* event will be emitted through the stream, if the app loses focus and running in background for specified duration. If duration passed is *null*, app will not emit timeout events for losing focus / pushed into background.
 
-* __invalidateSessionForUserInactivity (Duration? duration):__ *userInactivityTimeout* event will be emitted through the stream, if the app doesn't recieve any user activity for specified duration. If duration passed is *null*, app will not emit timeout events for user inactivity.
+* __invalidateSessionForUserInactivity (Duration? duration):__ *userInactivityTimeout* event will be emitted through the stream, if the app doesn't receive any user activity for specified duration. If duration passed is *null*, app will not emit timeout events for user inactivity.
 
 #### Create SessionTimeoutManager object
 
@@ -75,12 +75,12 @@ SessionTimeoutManager(
   
    ###### Sometimes you may want to disable the session timeout manager and re-enable it, consider the following scenarios: 
 
-  - User might be in a page reading someting which doesn't contribute to any user inactivity, so you may want to disable the session timeout manager when user is in this page. 
+  - User might be in a page reading something which doesn't contribute to any user inactivity, so you may want to disable the session timeout manager when user is in this page. 
   - Typing (both soft keyboard and hardware keyboard) isn't recorded by session timeout manager as user activity, because it is not possible to listen to keyboard events from outside the TextField widget in Flutter, so you may want to disable listener when soft keyboard is open.
   - You may want to disable session timeout manager in auth page, as it doesn't makes much sense to redirect to auth page from auth page.
   - To disable session timeout manager, pass *SessionState.stopListening* to this stream, and to re-enable session timeout manager, pass *SessionState.startListening* to this stream. (Developer is responsible for handling and disposing of streamController passed). If you don't pass this argument, session timeout manager will always be listening. 
 
-  **All of the above usecases are covered in example app**
+  **All of the above use cases are covered in example app**
 
 Note: `Make sure to keep SessionTimeoutManager as top level widget of your widget tree, so that it records user activity in all screens`
 
@@ -127,5 +127,5 @@ class MyApp extends StatelessWidget {
 All OS's will support userInactivityTimeout, but appLostFocusTImeout is supported only on mobile devices (Android and IOS) as Flutter doesn't support widget lifecycle methods on desktop and Web.
 ## Additional information
 
-This package can be used for both online and offline applications. Even if the application has session / token based auth with webserver, invalidating the session may require require communication with web server, which is not possibe if the user turns off internet connection and pushes the app to the background.
+This package can be used for both online and offline applications. Even if the application has session / token based auth with webserver, invalidating the session may require require communication with web server, which is not possible if the user turns off internet connection and pushes the app to the background.
 
