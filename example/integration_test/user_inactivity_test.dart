@@ -103,7 +103,7 @@ void main() {
       // verify that we are on the reading page
       expect(
           find.text(
-            "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable sesison timeout listeners only for this page",
+            "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable session timeout listeners only for this page",
           ),
           findsOneWidget);
 
@@ -116,7 +116,7 @@ void main() {
       // verify that we are still on the reading page
       expect(
           find.text(
-            "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable sesison timeout listeners only for this page",
+            "This page can have lot of extent content, and user might be reading this without performing any user activity. So you might want to disable session timeout listeners only for this page",
           ),
           findsOneWidget);
     });
