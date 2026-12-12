@@ -1,6 +1,6 @@
 name: local_session_timeout
 description: Redirect user to authentication page if the application doesn't receive any user interaction, or been running in the background for "x" duration.
-version: 3.2.0
+version: 3.3.0
 homepage: https://github.com/SankethBK/local_session_timeout
 
 environment:

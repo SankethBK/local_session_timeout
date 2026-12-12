@@ -68,7 +68,8 @@ SessionTimeoutManager(
 
 * __sessionConfig (SessionConfig sessionConfig):__ *sessionConfig* object that was created previously.
 * __child (Widget widget):__ child widget in widget tree.
-* __userActivityDebounceDuration (Duration duration) (optional):__ Since creating a timer object for each user interaction can be CPU intensive, a new timer will be started only in the intervals of *userActivityDebounceDuration* duration, has default value of 10 seconds.  
+* __userActivityDebounceDuration (Duration duration) (optional):__ Since creating a timer object for each user interaction can be CPU intensive, a new timer will be started only in the intervals of *userActivityDebounceDuration* duration, defaults to 1 second.
+* __userActivityStream (Stream<void>, optional):__ Counts app-reported actions, such as TalkBack button activations, as activity. It uses the same debounce and ignores events when listening is stopped.
 * __sessionStateStream\<SessionState> (StreamController\<SessionState>) (optional):__
    - If the argument is not passed, session timeout manager will always be listening. 
    - If the argument is passed, developer can selectively  disable the session timeout manager and re-enable it.
@@ -84,6 +85,34 @@ SessionTimeoutManager(
 
 Note: `Make sure to keep SessionTimeoutManager as top level widget of your widget tree, so that it records user activity in all screens`
 
+
+#### Count TalkBack and other non-pointer actions
+
+A screen reader can activate a button without sending a pointer event to the
+manager. To count that action, keep a `StreamController<void>` in your app
+state and emit an event from the button's regular callback:
+
+```dart
+final activity = StreamController<void>.broadcast();
+
+// When building the manager:
+SessionTimeoutManager(
+  sessionConfig: sessionConfig,
+  userActivityStream: activity.stream,
+  child: app,
+);
+
+// In a button or action that belongs to this session:
+onPressed: () {
+  activity.add(null);
+  submit();
+},
+```
+
+Keep the controller alive across rebuilds and close it when its owner is
+disposed. Ordinary touch still works without this stream. Forward only actions
+that should extend this session; the package does not globally watch
+accessibility events or reset the app-focus timeout.
 
 #### Sample Usage (refer example app for complete usage)
 
