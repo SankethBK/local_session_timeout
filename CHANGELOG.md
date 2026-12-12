@@ -55,3 +55,7 @@
 ## 3.2.0
 
 * Fixed an issue related to `_appLostFocusTimestamp`, where the timer was not resetting when app regained focus.
+
+## 3.3.0
+
+* Added an opt-in `userActivityStream` so app actions such as TalkBack button activations can reset the inactivity timer without changing the minimum Flutter version.

@@ -17,6 +17,13 @@ class SessionTimeoutManager extends StatefulWidget {
   /// in such cases SessionTimeoutManager can be disabled and re-enabled when necessary
   final Stream<SessionState>? _sessionStateStream;
 
+  /// Optional activity signals from this session's UI, such as actions
+  /// invoked through an accessibility service or a keyboard shortcut.
+  ///
+  /// Each event counts like a pointer press and respects the same debounce
+  /// and listening state. The caller owns and closes the stream.
+  final Stream<void>? userActivityStream;
+
   /// Since updating [Timer] for all user interactions could be expensive, user activity are recorded
   /// only after [userActivityDebounceDuration] interval, by default its 1 minute
   final Duration userActivityDebounceDuration;
@@ -25,6 +32,7 @@ class SessionTimeoutManager extends StatefulWidget {
       {required SessionConfig sessionConfig,
       required this.child,
       Stream<SessionState>? sessionStateStream,
+      this.userActivityStream,
       this.userActivityDebounceDuration = const Duration(seconds: 1),
       super.key})
       : _sessionConfig = sessionConfig,
@@ -37,6 +45,9 @@ class SessionTimeoutManager extends StatefulWidget {
 class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     with WidgetsBindingObserver {
   Timer? _userInactivityTimer;
+  Timer? _activityDebounceTimer;
+  StreamSubscription<void>? _userActivitySubscription;
+  StreamSubscription<SessionState>? _sessionStateSubscription;
   bool _isListening = false;
   DateTime? _appLostFocusTimestamp;
 
@@ -50,6 +61,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     if (_userInactivityTimer != null) {
       _clearTimeout(_userInactivityTimer!);
     }
+    _activityDebounceTimer?.cancel();
     if (mounted) {
       _isListening = false;
       _userTapActivityRecordEnabled = true;
@@ -67,19 +79,38 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
       _isListening = true;
     }
 
-    widget._sessionStateStream?.listen((SessionState sessionState) {
+    _subscribeToUserActivity();
+    _sessionStateSubscription =
+        widget._sessionStateStream?.listen((SessionState sessionState) {
       if (sessionState == SessionState.startListening && mounted) {
         _isListening = true;
 
-        recordPointerEvent();
+        _recordActivity();
       } else if (sessionState == SessionState.stopListening) {
         _closeAllTimers();
       }
     });
   }
 
+  void _subscribeToUserActivity() {
+    _userActivitySubscription =
+        widget.userActivityStream?.listen((_) => _recordActivity());
+  }
+
+  @override
+  void didUpdateWidget(covariant SessionTimeoutManager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userActivityStream != widget.userActivityStream) {
+      _userActivitySubscription?.cancel();
+      _subscribeToUserActivity();
+    }
+  }
+
   @override
   void dispose() {
+    _userActivitySubscription?.cancel();
+    _sessionStateSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _closeAllTimers();
     super.dispose();
   }
@@ -116,7 +147,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     if (widget._sessionConfig.invalidateSessionForUserInactivity != null) {
       return Listener(
         onPointerDown: (_) {
-          recordPointerEvent();
+          _recordActivity();
         },
         child: widget.child,
       );
@@ -125,7 +156,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
     return widget.child;
   }
 
-  void recordPointerEvent() {
+  void _recordActivity() {
     if (!_isListening) {
       return;
     }
@@ -145,7 +176,7 @@ class _SessionTimeoutManagerState extends State<SessionTimeoutManager>
 
       // Enable it after [userActivityDebounceDuration] duration
 
-      Timer(
+      _activityDebounceTimer = Timer(
         widget.userActivityDebounceDuration,
         () {
           if (mounted) {

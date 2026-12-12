@@ -7,9 +7,14 @@ void main() {
   runApp(MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  MyApp({super.key});
+class MyApp extends StatefulWidget {
+  const MyApp({super.key});
 
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   NavigatorState get _navigator => _navigatorKey.currentState!;
 
@@ -17,12 +22,15 @@ class MyApp extends StatelessWidget {
   /// like bloc, provider, GetX, ..
   final sessionStateStream = StreamController<SessionState>();
 
+  final activity = StreamController<void>.broadcast();
+  final sessionConfig = SessionConfig(
+    invalidateSessionForAppLostFocus: const Duration(seconds: 5),
+    invalidateSessionForUserInactivity: const Duration(seconds: 4),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    final sessionConfig = SessionConfig(
-      invalidateSessionForAppLostFocus: const Duration(seconds: 5),
-      invalidateSessionForUserInactivity: const Duration(seconds: 4),
-    );
+  void initState() {
+    super.initState();
     sessionConfig.stream.listen((SessionTimeoutState timeoutEvent) {
       // stop listening, as user will already be in auth page
       sessionStateStream.add(SessionState.stopListening);
@@ -31,6 +39,7 @@ class MyApp extends StatelessWidget {
         _navigator.push(MaterialPageRoute(
           builder: (_) => AuthPage(
               sessionStateStream: sessionStateStream,
+              onActivity: () => activity.add(null),
               loggedOutReason: "Logged out because of user inactivity"),
         ));
       } else if (timeoutEvent == SessionTimeoutState.appFocusTimeout) {
@@ -38,14 +47,28 @@ class MyApp extends StatelessWidget {
         _navigator.push(MaterialPageRoute(
           builder: (_) => AuthPage(
               sessionStateStream: sessionStateStream,
+              onActivity: () => activity.add(null),
               loggedOutReason: "Logged out because app lost focus"),
         ));
       }
     });
+  }
+
+  @override
+  void dispose() {
+    activity.close();
+    sessionStateStream.close();
+    sessionConfig.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SessionTimeoutManager(
       userActivityDebounceDuration: const Duration(seconds: 1),
       sessionConfig: sessionConfig,
       sessionStateStream: sessionStateStream.stream,
+      userActivityStream: activity.stream,
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'Flutter Demo',
@@ -54,6 +77,7 @@ class MyApp extends StatelessWidget {
         ),
         home: AuthPage(
           sessionStateStream: sessionStateStream,
+          onActivity: () => activity.add(null),
         ),
       ),
     );
@@ -65,10 +89,12 @@ class AuthPage extends StatelessWidget {
   AuthPage({
     required this.sessionStateStream,
     this.loggedOutReason = "",
+    required this.onActivity,
     super.key,
   });
 
   final StreamController<SessionState> sessionStateStream;
+  final VoidCallback onActivity;
   late String loggedOutReason;
 
   @override
@@ -98,6 +124,7 @@ class AuthPage extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => MyHomePage(
                         sessionStateStream: sessionStateStream,
+                        onActivity: onActivity,
                       ),
                     ),
                   );
@@ -112,9 +139,11 @@ class AuthPage extends StatelessWidget {
 
 class MyHomePage extends StatelessWidget {
   final StreamController<SessionState> sessionStateStream;
+  final VoidCallback onActivity;
 
   const MyHomePage({
     required this.sessionStateStream,
+    required this.onActivity,
     super.key,
   });
 
@@ -126,6 +155,11 @@ class MyHomePage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text("Home page"),
+            // The callback also runs for TalkBack activations.
+            ElevatedButton(
+              onPressed: onActivity,
+              child: const Text("Record activity"),
+            ),
             const SizedBox(height: 10),
             ElevatedButton(
               onPressed: () async {
